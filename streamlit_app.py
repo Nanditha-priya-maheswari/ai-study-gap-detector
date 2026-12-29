@@ -47,6 +47,19 @@ def rerun():
     st.rerun()
 
 
+def open_lesson(topic_id):
+    # Streamlit callbacks run before widgets are instantiated on the rerun,
+    # so it is safe to update the navigation widget's session-state key here.
+    st.session_state.selected_topic_id = topic_id
+    st.session_state.page = "Lesson & Quiz"
+    st.session_state.student_nav = "Lesson & Quiz"
+
+
+def go_dashboard():
+    st.session_state.page = "Dashboard"
+    st.session_state.student_nav = "Dashboard"
+
+
 def add_audit(email, action):
     db.session.add(AuditLog(actor_email=email, action=action))
 
@@ -152,11 +165,12 @@ def student_dashboard():
         st.subheader("Choose a topic to study")
         topic_options = {f"{t.subject} — {t.title}": t.id for t in topics}
         selected_label = st.selectbox("Subject and topic", list(topic_options.keys()), key="student_topic")
-        if st.button("Open lesson & quiz", type="primary"):
-            st.session_state.selected_topic_id = topic_options[selected_label]
-            st.session_state.page = "Lesson & Quiz"
-            st.session_state.student_nav = "Lesson & Quiz"
-            rerun()
+        st.button(
+            "Open lesson & quiz",
+            type="primary",
+            on_click=open_lesson,
+            args=(topic_options[selected_label],),
+        )
 
         left, right = st.columns([1.3, 1])
         with left:
@@ -245,9 +259,7 @@ def lesson_page():
             )
             db.session.commit()
             st.success(f"Your score: {score}% ({correct}/{len(questions)} correct). Your AI Gap Report has been updated.")
-            st.session_state.page = "Dashboard"
-            st.session_state.student_nav = "Dashboard"
-            st.button("Return to dashboard", on_click=rerun)
+            st.button("Return to dashboard", on_click=go_dashboard)
 
 
 def teacher_dashboard():
